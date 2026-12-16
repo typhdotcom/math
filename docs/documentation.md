@@ -12,16 +12,56 @@ The minimum orbit size of a graph labeling gives the reader a quantity
 to compare and an agent a term to follow into the proofs. The group
 construction can wait.
 
+## Brief for a curation pass
+
+> Curate this checkout for someone who might use its mathematics. Read
+> the current proofs and experiments before trusting the existing pitch.
+> Which result would that reader most regret missing? Try a rival opening
+> from a different branch. Check the strongest claim against the actual
+> statement and look for a case where it fails. Then make the edits.
+>
+> Give each subject an opening that works in isolation. Read the catalogue
+> and the assembled README. From each preview, can a reader tell what to
+> search for and what the project found? Follow the links to the argument
+> and evidence. Make clear which step is a deduction, which was checked
+> in Lean and which is still a question.
+>
+> Read the old account once more for a motive, counterexample or failed
+> approach worth keeping. Remove superseded accounts and refresh generated
+> material from its source. Try the published commands in a clean checkout.
+> Fix missing dependencies in the build configuration.
+> Report what you actually tried and what remains uncertain.
+
+When delegating subjects, ask each reader to bring back the proposed
+opening and the evidence that most changed it. One editor reads across
+subjects and decides which arguments and introductions still earn their
+space in the assembled project.
+
+## Test the reader's build
+
+Start from tracked files in a new directory, away from sibling projects.
+Run the exact commands in the README from a fresh shell. A custom path,
+a populated build directory or a local export can hide an undeclared
+dependency. Put tools in the development environment and library sources
+and revisions in the package configuration and lockfile. Repeat the test
+after the fix. The reader should be able to leave tracked files unchanged.
+
+Keep the distinction between building a proof, inspecting its axioms
+and comparing it to an independent statement. Give the shortest tested
+route to each advertised result. Put instructions specific to an audit
+or experiment on the page that uses them.
+
 ## Browse the collection
 
-From `math`, scan the working copies beside it. The catalogue reads visible
+Run `nix develop` in `math` to put the tools on your path. From a directory
+of projects, scan the working copies there. The catalogue reads visible
 subdirectories with a `lakefile.toml` or `lakefile.lean`, one level deep.
 It skips symlinked projects. No registration, commit or build is needed.
 
 ```nu
-math-docs catalogue ..
-math-docs catalogue .. --json | from json | where reachable == false
-math-docs catalogue .. --json | from json | where { |page| 'droste/README.md' in $page.links }
+math-docs catalogue .
+math-docs catalogue . --json | from json | where reachable == false
+math-docs catalogue . --json | from json | where { |page| 'droste/README.md' in $page.links }
 ```
 
 The preview uses the first top-level paragraph before any subheading.
@@ -35,8 +75,8 @@ For a saved copy, compare the entries with a fresh scan.
 
 ```nu
 let snapshot = ($nu.temp-path | path join math-catalogue.json)
-math-docs catalogue .. --json | save $snapshot
-math-docs catalogue .. --check $snapshot
+math-docs catalogue . --json | save $snapshot
+math-docs catalogue . --check $snapshot
 ```
 
 `--check` lists added, removed and changed pages and exits nonzero on a
@@ -125,8 +165,8 @@ or follow a question back to the definitions it concerns.
 
 ```nu
 open docs/findings.json | get findings.monomial
-nix run ../math#blueprint -- --update
-nix run ../math#blueprint
+math-blueprint --update
+math-blueprint
 ```
 
 The runner uses the project's existing Lean build. Build every module
@@ -171,7 +211,7 @@ comes from direct references between the selected Lean declarations,
 including references in their types. Neither gives the full proof tree.
 
 Ordinary `math-docs check` detects edits to the chapter, published prose,
-placement or index offline. Rebuild and run `#blueprint` to reassess the
+placement or index offline. Rebuild and run `math-blueprint` to reassess the
 evidence after changes to proofs. A completed proof alone says little
 about the accuracy of a paraphrase. For a stronger check, pege uses
 `Realizations.Authoring.expectNative` to require the exact three minima.
@@ -209,18 +249,18 @@ writing. The complete map is available through `math-docs list`.
 Run `math-docs update` after moving an unchanged finding or editing a
 page's title or introduction. It checks the saved evidence and prose,
 then updates page locations and the reading list offline. Chapter edits
-go through `nix run ../math#blueprint -- --update`, which refreshes both
+go through `math-blueprint --update`, which refreshes both
 the findings and the list in one pass.
 
 ## Verify headline theorems
 
 A subject can have any number of headline results, including none. The
 whole project shares one [comparator](https://github.com/leanprover/comparator)
-configuration. In a project beside `math`, run these from the project root.
+configuration. Run these from the project root.
 
 ```nu
-nix run ../math -- update
-nix run ../math#verify
+math-docs update
+math-verify
 ```
 
 To add a result, state it in `comparator/Challenge.lean` using Mathlib
@@ -252,19 +292,16 @@ roots = ["comparator.Challenge", "comparator.Solution"]
 Build `lake build Headlines` before `check --built` if this library is
 outside the default targets.
 
-`verify` runs the documentation checks, then comparator checks statement
-identity and the axiom closure and runs both nanoda and Lean. It permits
-`propext`, `Classical.choice` and `Quot.sound`. Review the challenge itself
-to judge whether it expresses the claim you intended.
+`math-verify` checks the documentation, then runs
+`lake comparator --config comparator/config.json` with the project's
+Lean toolchain. A reader can run that Lake command directly. It compares
+the statements, checks the proofs with Lean and nanoda, and permits
+`propext`, `Classical.choice` and `Quot.sound`. Read the challenge to
+judge whether it expresses the intended claim.
 
-Use a trusted local checkout with the project's dependencies prepared.
-On x86-64 Linux the runner builds comparator and lean4export once per
-Elan toolchain and source revision in the user cache. The Nix package
-pins comparator v4.35.0 and adapts the exporter's JSON parser for Lean
-4.37.0-rc1, the version tested with `pege`. Landrun runs Lake, the
-exporter and nanoda. The command uses the existing working tree and build
-cache, so independent reviewers should follow upstream's guidance on
-isolating untrusted submissions.
+The command uses the comparator bundled with Lean 4.37.0-rc1 on Linux.
+For independent verification, start without a `.lake` directory and
+review the trust assumptions in `lake help comparator`.
 
 ## Use from a flake
 
