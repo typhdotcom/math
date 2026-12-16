@@ -9,6 +9,7 @@ from .headlines import theorems
 
 SOURCE = "docs/Blueprint.lean"
 INDEX = "docs/findings.json"
+PUBLISH = "math-blueprint --update"
 
 
 def placements(pages):
@@ -51,7 +52,7 @@ def prepare_findings(root, pages, changes, *, fresh=None, write=False):
     errors = []
     if fresh is None:
         if old is None:
-            return {}, [f"Missing {INDEX}, run blueprint --update"]
+            return {}, [f"Missing {INDEX}, run {PUBLISH}"]
         saved = json.loads(old)
         if not isinstance(saved, dict) or not isinstance(saved.get("findings"), dict):
             return {}, [f"Invalid {INDEX}"]
@@ -100,7 +101,7 @@ def prepare_findings(root, pages, changes, *, fresh=None, write=False):
             if write:
                 edits.setdefault(path, []).append((start, end, text))
             else:
-                errors.append(f"{path}: stale finding {k}, run blueprint --update")
+                errors.append(f"{path}: stale finding {k}, run {PUBLISH}")
     challenge = root / "comparator/Challenge.lean"
     if challenge.is_file():
         for name in theorems(challenge):
@@ -115,7 +116,7 @@ def prepare_findings(root, pages, changes, *, fresh=None, write=False):
 
     # Verify the original evidence and prose before accepting a layout-only move.
     if fresh is None and saved != snapshot():
-        return {}, [f"Stale {INDEX} or rendered prose, run blueprint --update"]
+        return {}, [f"Stale {INDEX} or rendered prose, run {PUBLISH}"]
     for k, (path, _, _) in blocks.items():
         rows[k]["page"] = str(path.relative_to(root))
     expected = snapshot()
@@ -126,7 +127,7 @@ def prepare_findings(root, pages, changes, *, fresh=None, write=False):
                 json.dumps(expected, indent=2, ensure_ascii=False) + "\n",
             )
         else:
-            command = "math-docs update" if fresh is None else "blueprint --update"
+            command = "math-docs update" if fresh is None else PUBLISH
             errors.append(f"Stale {INDEX}, run {command}")
     for path, replacements in edits.items():
         lines = pages[path].text.splitlines(keepends=True)

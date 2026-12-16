@@ -305,24 +305,36 @@ review the trust assumptions in `lake help comparator`.
 
 ## Use from a flake
 
-The package is `packages.x86_64-linux.math-docs`. With the math flake as
-an input named `math`, a flake-parts project can put the tool in its
-shell and check its tracked source without a Lean build.
+Add the forge input to the project's `flake.nix`. Keep math's own Nixpkgs
+pin so projects using the same tools can reuse the Blueprint build.
+
+```nix
+inputs.math.url = "git+https://git.typh.com/typh/math.git";
+```
+
+In the project's flake-parts module, include the tools in its development
+shell and check the tracked pages without a Lean build.
 
 ```nix
 { inputs, self, ... }:
 {
   perSystem = { pkgs, system, ... }:
-    let docs = inputs.math.packages.${system}.math-docs;
+    let math = inputs.math.packages.${system};
     in {
-      devShells.default = pkgs.mkShell { packages = [ docs ]; };
+      devShells.default = pkgs.mkShell {
+        packages = [ math.math-docs math.blueprint math.verify ];
+      };
       checks.docs = pkgs.runCommand "check-docs" { } ''
-        ${docs}/bin/math-docs check ${self}
+        ${math.math-docs}/bin/math-docs check ${self}
         touch "$out"
       '';
     };
 }
 ```
+
+Run `nix flake lock` once and commit the lockfile. To take a newer version
+of the tools, run `nix flake update math` and `nix flake check`. Editing
+the project's documentation requires no change to the pin.
 
 The Markdown link handling and its test cases are adapted from
 `incomplete/nix/lean-anchors.py` and `incomplete/nix/lean-anchors-test.py`.
