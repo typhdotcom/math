@@ -7,6 +7,13 @@ from pathlib import Path
 import subprocess
 
 
+def prioritize_local_lean_path(root: Path, lean_path: str) -> str:
+    """Put the project's own Lean build directory ahead of dependency paths."""
+    local_lib = str(root / ".lake" / "build" / "lib" / "lean")
+    entries = [p for p in lean_path.strip().split(os.pathsep) if p and p != local_lib]
+    return os.pathsep.join([local_lib, *entries])
+
+
 def capture(root: Path, chapter: str) -> dict:
     sources = Path(os.environ["MATH_BLUEPRINT_SOURCES"])
     version = (sources / "lean-toolchain").read_text().strip()
@@ -33,7 +40,10 @@ def capture(root: Path, chapter: str) -> dict:
         report.unlink(missing_ok=True)
         extractor = Path(__file__).with_name("Capture.lean").read_text()
         (work / "Findings.lean").write_text(chapter + "\n" + extractor)
-        env.update(LEAN_PATH=project_path.strip(), MATH_REPORT=str(report))
+        env.update(
+            LEAN_PATH=prioritize_local_lean_path(root, project_path),
+            MATH_REPORT=str(report),
+        )
         subprocess.run(
             ["lake", "-q", "--log-level=error", "lean", "Findings.lean"],
             cwd=work,

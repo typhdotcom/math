@@ -1,9 +1,10 @@
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 
-from mathdocs.blueprint import findings
+from mathdocs.blueprint import findings, prioritize_local_lean_path
 from mathdocs.findings import INDEX, SOURCE
 from mathdocs.project import validate
 
@@ -63,6 +64,15 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(rows["a"]["direct"], ["q"])
         self.assertEqual(rows["q"]["direct"], [])
         self.assertEqual(rows["q"]["uses"], ["a"])
+
+    def test_prioritize_local_lean_path(self):
+        root = Path("/work/repo")
+        local = str(root / ".lake" / "build" / "lib" / "lean")
+        raw = os.pathsep.join(["/work/dep/.lake/build/lib/lean", local, "/elan/lib"])
+        self.assertEqual(
+            prioritize_local_lean_path(root, raw),
+            os.pathsep.join([local, "/work/dep/.lake/build/lib/lean", "/elan/lib"]),
+        )
 
 
 class PublicationTests(unittest.TestCase):
