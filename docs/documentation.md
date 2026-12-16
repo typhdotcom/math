@@ -1,30 +1,31 @@
 # Documentation across projects
 
-Start with the finding or question that makes the project worth opening.
-Someone who stops at the README should still come away with the point.
-When a subject deserves its own account, give it a page under `docs/` and
-link to it where the reader would want the detail. A subject can start
-with an observation and a question, long before there is a theorem.
+Open the README with what the project studies, what it has established
+and the setting in which that holds. In an exploration, explain the
+question and what the current formalization lets someone investigate.
+The first paragraph also represents the whole project in the catalogue.
 
-Read the first paragraph on its own, as it appears in the catalogue.
-For pege, “two choices cost less together” could describe many problems.
-The minimum orbit size of a graph labeling gives the reader a quantity
-to compare and an agent a term to follow into the proofs. The group
-construction can wait.
+Give readers the names they would search for. Someone looking for
+Solovay’s completeness theorem should be able to find it from a README
+even if the comparator challenge checks a particular decision procedure.
+Link the subject guide where the reader can learn how the results fit
+together. A few links to the main source directories can explain where
+to start reading the implementation.
 
 ## Brief for a curation pass
 
 > Curate this checkout for someone who might use its mathematics. Read
 > the current proofs and experiments before trusting the existing pitch.
-> Which result would that reader most regret missing? Try a rival opening
-> from a different branch. Check the strongest claim against the actual
-> statement and look for a case where it fails. Then make the edits.
+> Which branches would a reader miss if they saw only the opening example
+> and the challenge statements? Compare the README with the library’s
+> imports, major theorems and live questions. Restore missing routes and
+> name the hypotheses that change the scope of the results.
 >
-> Give each subject an opening that works in isolation. Read the catalogue
-> and the assembled README. From each preview, can a reader tell what to
-> search for and what the project found? Follow the links to the argument
-> and evidence. Make clear which step is a deduction, which was checked
-> in Lean and which is still a question.
+> Read the assembled README and catalogue on their own. Can someone tell
+> what the project is, find a result by its usual name and locate the code
+> behind it? Check each compressed example against the theorem. If it
+> compares two statements, did both survive the edit? Distinguish a
+> deduction from a checked claim or an open question.
 >
 > Read the old account once more for a motive, counterexample or failed
 > approach worth keeping. Remove superseded accounts and refresh generated
@@ -219,8 +220,9 @@ A proof of a strict saving alone would leave that finding unfinished.
 
 ## Derive the README reading list
 
-Place this pair of comments where the reader is ready to explore a
-finding in depth. The list between them belongs to the publisher.
+Place this pair of comments where the reader needs the subject guides.
+The list between them belongs to the publisher. A finding can live
+entirely on a subject page.
 
 ```markdown
 <!-- subjects -->
@@ -236,9 +238,10 @@ its own challenge. Each page appears once, in path order, with links
 to the corresponding challenge statements where applicable.
 
 The preview uses the subject's title and opening paragraph, just like
-the catalogue. A finding can itself be that paragraph. Write it so
-someone coming from the README can understand it before learning the
-page's notation.
+the catalogue. When a page covers several results, introduce the subject
+in that paragraph and put the narrower finding below it. The publisher
+checks the routes it can derive. It cannot tell which mathematics the
+reader would miss by following only those routes.
 
 Use ordinary links for other reasons to keep reading. In pege a change
 in the statement of a theorem leads to the axiom audit. A
