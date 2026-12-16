@@ -54,6 +54,18 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(self.page.read_text(), "[`B.same`](../A.lean#L9)\n")
         self.assertEqual(validate(self.root, write=False, built=False), [])
 
+    def test_links_include_the_claim_after_local_bindings(self):
+        (self.root / "A.lean").write_text(
+            "theorem example_claim :\n"
+            "    haveI : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩\n"
+            "    let n := 3\n"
+            "    Nat.Prime n := by\n"
+            "  exact Nat.prime_three\n"
+        )
+        self.page.write_text("[`example_claim`](../A.lean)\n")
+        self.assertEqual(validate(self.root, write=True, built=False), [])
+        self.assertIn("A.lean#L1-L4", self.page.read_text())
+
     def test_many_claims_share_one_check(self):
         folder = self.root / "comparator"
         folder.mkdir()

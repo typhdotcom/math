@@ -68,6 +68,7 @@ def strip_comments(src: str) -> str:
 
 def sig_end_line(lines: list[str], start_idx: int, name_end_col: int) -> int:
     depth = 0
+    binding = False
     last_nonblank = start_idx
     for idx in range(start_idx, len(lines)):
         line = lines[idx]
@@ -99,7 +100,16 @@ def sig_end_line(lines: list[str], start_idx: int, name_end_col: int) -> int:
             elif ch in ")]}⦄":
                 depth = max(0, depth - 1)
             elif depth == 0:
+                # A proposition can start with local instances or definitions.
+                if (i == 0 or line[i - 1].isspace()) and line.startswith(
+                    ("have ", "haveI ", "let ", "letI "), i
+                ):
+                    binding = True
                 if line.startswith(":=", i):
+                    if binding:
+                        binding = False
+                        i += 2
+                        continue
                     return idx + 1
                 if (
                     line.startswith("where", i)
