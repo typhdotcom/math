@@ -1,0 +1,94 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from mathdocs.lean import modules
+from mathdocs.project import catalogue, read_pages, validate
+
+
+class ProjectTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.home = self.root / "README.md"
+        self.docs = self.root / "docs"
+        self.docs.mkdir()
+        self.page = self.docs / "topic.md"
+        self.home.write_text("# Library\n\n[Topic](docs/topic.md)\n")
+
+    def test_routes(self):
+        self.page.write_text("[Further][ref]\n\n[ref]: more%20detail.md#proof\n")
+        (self.docs / "more detail.md").write_text("# Proof\n\n[Back](topic.md)\n")
+        (self.root / "REVIEW.md").write_text("[Broken](missing)\n")
+        (self.docs / "AGENTS.md").write_text("[Broken](missing)\n")
+        self.assertEqual(validate(self.root, write=False, built=False), [])
+        self.home.write_text("See `docs/topic.md` or `[Topic](docs/topic.md)`.\n")
+        rows = catalogue(self.root, read_pages(self.root))
+        self.assertEqual(
+            [r["path"] for r in rows if not r["reachable"]],
+            ["docs/more detail.md", "docs/topic.md"],
+        )
+        self.assertEqual(len(validate(self.root, write=False, built=False)), 2)
+
+    def test_batch_update(self):
+        (self.root / "A.lean").write_text(
+            "/- /- theorem ignored -/ -/\nnamespace A\n@[expose] public section\n"
+            "  public theorem same\n    (x : Nat) : x = x := rfl\nend\nend A\n"
+            "namespace B\ntheorem same : True := trivial\nend B\n"
+        )
+        old = self.home.read_bytes() + b'\n[the result](A.lean#L9 "lean:A.same")\n'
+        self.home.write_bytes(old)
+        self.page.write_text("[`same`](../A.lean)\n")
+        errors = validate(self.root, write=True, built=False)
+        self.assertIn("ambiguous", errors[0])
+        self.assertEqual(self.home.read_bytes(), old)
+        self.page.write_text("[Back](../README.md#absent)\n")
+        self.assertTrue(validate(self.root, write=True, built=False))
+        self.assertEqual(self.home.read_bytes(), old)
+        self.page.write_text("[`B.same`](../A.lean)\n")
+        self.assertEqual(validate(self.root, write=True, built=False), [])
+        self.assertEqual(self.home.read_bytes(), old.replace(b"#L9", b"#L4-L5"))
+        self.assertEqual(self.page.read_text(), "[`B.same`](../A.lean#L9)\n")
+        self.assertEqual(validate(self.root, write=False, built=False), [])
+
+    def test_metadata(self):
+        (self.root / "lakefile.toml").write_text(
+            '[[lean_lib]]\nname="A"\nsrcDir="src"\n'
+        )
+        source = self.root / "src/A/Test.lean"
+        source.parent.mkdir(parents=True)
+        source.write_text(
+            "/-!\n# An example\n-/\nnamespace A\ntheorem foo : True := trivial\nend A\n"
+        )
+        self.page.write_text("[`A.foo`](../src/A/Test.lean#L5)\n")
+        self.assertEqual(
+            modules(self.root),
+            [{"module": "A.Test", "path": "src/A/Test.lean", "title": "An example"}],
+        )
+
+        def check():
+            return validate(self.root, write=False, built=True)
+
+        self.assertIn("lake build", check()[0])
+        artifact = self.root / ".lake/build/lib/lean/A/Test.ilean"
+        artifact.parent.mkdir(parents=True)
+
+        def record(line):
+            artifact.write_text(
+                json.dumps(
+                    {
+                        "module": "A.Test",
+                        "decls": {"A.foo": [0, 0, 4, 28, line, 8, line, 11]},
+                    }
+                )
+            )
+
+        record(2)
+        self.assertIn("Lean metadata", check()[0])
+        record(4)
+        self.assertEqual(check(), [])
+        os.utime(artifact, (1, 1))
+        self.assertIn("older", check()[0])
