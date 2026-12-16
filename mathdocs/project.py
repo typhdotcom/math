@@ -1,7 +1,9 @@
+from contextlib import ExitStack
 from pathlib import Path
+import re
 import subprocess
 from tempfile import NamedTemporaryFile
-from urllib.parse import unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 from .anchors import Page, process_md
 from .findings import check_evidence, prepare_findings
@@ -109,19 +111,25 @@ def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
     errors.extend(check_headlines(index, write, changes))
     if errors:
         return errors
-    # A renamed subject can leave a broken link in the previous reading list.
-    # Check the proposed README in the same directory so relative links resolve.
+    # Check outgoing and incoming links against the same proposed files.
+    # Sibling copies preserve relative links, including on the first publish.
     command = ["lychee", "--offline", "--no-progress", "--include-fragments"]
-    home = root / "README.md"
-    if home in changes:
-        with NamedTemporaryFile(dir=root, suffix=".md") as tmp:
-            tmp.write(changes[home][1].encode())
-            tmp.flush()
-            result = subprocess.run(
-                [*command, tmp.name, *[p for p in pages if p != home]], cwd=root
+    with ExitStack() as stack:
+        staged = {}
+        for path, (_, replacement) in changes.items():
+            tmp = stack.enter_context(
+                NamedTemporaryFile(dir=path.parent, suffix=path.suffix)
             )
-    else:
-        result = subprocess.run([*command, *pages], cwd=root)
+            tmp.write(replacement.encode())
+            tmp.flush()
+            staged[path] = tmp.name
+            # Lychee leaves URL path punctuation such as parentheses unescaped.
+            uri = quote(str(path), safe="/!$&'()*+,;=:@[]^|")
+            source = re.escape("file://" + uri)
+            target = Path(tmp.name).as_uri()
+            command.extend(["--remap", f"^{source}([?#].*)?$ {target}$1"])
+        command.extend(staged.get(p, p) for p in pages)
+        result = subprocess.run(command, cwd=root)
     if result.returncode:
         return ["offline link check failed"]
 

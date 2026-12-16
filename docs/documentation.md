@@ -279,6 +279,8 @@ you explain it, for example in `docs/hyperfocal-splitting.md`.
 
 `update` derives the theorem list in `comparator/config.json` and the
 `#print axioms` commands in `comparator/axiom-audit.lean` from the challenge.
+You can link to both files before the first run. The link check sees
+the proposed files together before the update writes them.
 Use ordinary named `theorem` or `lemma` declarations. Both `check` and
 `update` report unmatched names and statements without a citation.
 

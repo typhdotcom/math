@@ -10,7 +10,7 @@ from mathdocs.project import catalogue, read_pages, validate
 
 class ProjectTests(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
+        tmp = tempfile.TemporaryDirectory(prefix="project (test) ")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
         self.home = self.root / "README.md"
@@ -94,7 +94,17 @@ class ProjectTests(unittest.TestCase):
         )
         self.home.write_text(
             self.home.read_text() + '[B](comparator/Challenge.lean "lean:Headline.b")\n'
+            "[Audit](comparator/axiom-audit.lean)\n"
         )
+        self.page.write_text(
+            self.page.read_text() + "[Config](../comparator/config.json)\n"
+        )
+        before = self.home.read_text()
+        self.home.write_text(before + "[Typo](comparator/config.json.bak)\n")
+        self.assertEqual(update(), ["offline link check failed"])
+        self.assertFalse(config.exists())
+        self.assertFalse(audit.exists())
+        self.home.write_text(before)
         self.assertEqual(update(), [])
         self.assertEqual(
             json.loads(config.read_text())["theorem_names"],
