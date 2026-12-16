@@ -6,6 +6,39 @@ When a subject deserves its own account, give it a page under `docs/` and
 link to it where the reader would want the detail. A subject can start
 with an observation and a question, long before there is a theorem.
 
+## Browse the collection
+
+From `math`, scan the working copies beside it. The catalogue reads visible
+subdirectories with a `lakefile.toml` or `lakefile.lean`, one level deep.
+It skips symlinked projects. No registration, commit or build is needed.
+
+```nu
+math-docs catalogue ..
+math-docs catalogue .. --json | from json | where reachable == false
+math-docs catalogue .. --json | from json | where { |page| 'droste/README.md' in $page.links }
+```
+
+The preview uses the first top-level paragraph before any subheading.
+JSON includes the full paragraph as plain text in `lead`, the project
+directory name in `project` and the page fields below. Paths and links
+are relative to the workspace. A link to a sibling counts as a citation
+in the catalogue. Reachability always starts at the page's own project
+README and stays inside that project.
+
+For a saved copy, compare the entries with a fresh scan.
+
+```nu
+let snapshot = ($nu.temp-path | path join math-catalogue.json)
+math-docs catalogue .. --json | save $snapshot
+math-docs catalogue .. --check $snapshot
+```
+
+`--check` lists added, removed and changed pages and exits nonzero on a
+difference. Edits to a proof or later prose leave the catalogue current
+when the indexed fields stay the same. This tells you whether the saved
+view matches local pages. Assessing whether those pages still describe
+the mathematics takes a review.
+
 ## Find a page or a module
 
 Run these in the project, or pass its directory as the last argument.

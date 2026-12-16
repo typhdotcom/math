@@ -105,6 +105,25 @@ class Page:
                 return self.tokens[i + 1].content
         return None
 
+    @property
+    def lead(self):
+        """First top-level paragraph in the opening section."""
+        for i, token in enumerate(self.tokens):
+            if token.level != 0:
+                continue
+            if token.type == "heading_open" and token.tag != "h1":
+                break
+            if token.type == "paragraph_open":
+                parts = []
+                for child in self.tokens[i + 1].children:
+                    if child.type in {"text", "code_inline"}:
+                        parts.append(child.content)
+                    elif child.type in {"softbreak", "hardbreak"}:
+                        parts.append(" ")
+                if text := "".join(parts).strip():
+                    return text
+        return None
+
     def links(self):
         for token in self.tokens:
             for child in token.children or [token]:

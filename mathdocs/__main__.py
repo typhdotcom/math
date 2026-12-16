@@ -4,7 +4,27 @@ from pathlib import Path
 import sys
 
 from .lean import modules
-from .project import catalogue, read_pages, validate
+from .project import catalogue, read_pages, validate, workspace_catalogue
+
+
+def check_snapshot(snapshot: Path, rows: list[dict]) -> int:
+    saved = json.loads(snapshot.read_text(encoding="utf-8"))
+    if not isinstance(saved, list) or not all(
+        isinstance(row, dict) and isinstance(row.get("path"), str) for row in saved
+    ):
+        raise ValueError(f"{snapshot}: expected catalogue --json output")
+    before = {row["path"]: row for row in saved}
+    if len(before) != len(saved):
+        raise ValueError(f"{snapshot}: duplicate paths")
+    after = {row["path"]: row for row in rows}
+    for path in sorted(before.keys() | after.keys()):
+        if path not in before:
+            print(f"added {path}")
+        elif path not in after:
+            print(f"removed {path}")
+        elif before[path] != after[path]:
+            print(f"changed {path}")
+    return int(before != after)
 
 
 def main(argv=None) -> int:
@@ -13,6 +33,26 @@ def main(argv=None) -> int:
         description="Navigate and check a math project's documentation.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    workspace = commands.add_parser(
+        "catalogue", help="browse the Lean projects in a workspace"
+    )
+    workspace.add_argument(
+        "root",
+        type=Path,
+        nargs="?",
+        default=Path.cwd(),
+        help="directory containing projects",
+    )
+    output = workspace.add_mutually_exclusive_group()
+    output.add_argument(
+        "--json", action="store_true", help="emit machine-readable records"
+    )
+    output.add_argument(
+        "--check",
+        type=Path,
+        metavar="FILE",
+        help="report changes since a saved JSON catalogue",
+    )
     for name, help_text in [
         ("list", "list maintained pages and their routes from README.md"),
         ("modules", "list Lean library modules and their documentation titles"),
@@ -46,18 +86,31 @@ def main(argv=None) -> int:
                 print(error, file=sys.stderr)
             return int(bool(errors))
 
-        rows = (
-            modules(root)
-            if args.command == "modules"
-            else catalogue(root, read_pages(root))
-        )
+        errors = []
+        if args.command == "catalogue":
+            rows, errors = workspace_catalogue(root)
+            for error in errors:
+                print(error, file=sys.stderr)
+            if errors and (args.json or args.check):
+                return 1
+            if args.check:
+                return check_snapshot(args.check, rows)
+        elif args.command == "modules":
+            rows = modules(root)
+        else:
+            rows = catalogue(root, read_pages(root))
         if args.json:
             print(json.dumps(rows, ensure_ascii=False, indent=2))
         else:
             for row in rows:
                 mark = "" if row.get("reachable", True) else " [unreachable]"
-                print(f"{row['path']}{mark}  {row['title'] or ''}".rstrip())
-        return 0
+                title = row["title"] or ""
+                if title.casefold() == row.get("project", "").casefold():
+                    title = ""
+                print(f"{row['path']}{mark}  {title}".rstrip())
+                if row.get("lead"):
+                    print(f"  {row['lead']}")
+        return int(bool(errors))
     except (OSError, ValueError) as exc:
         print(f"math-docs: {exc}", file=sys.stderr)
         return 1

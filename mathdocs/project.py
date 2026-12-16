@@ -26,29 +26,35 @@ def read_pages(root: Path) -> dict[Path, Page]:
     return pages
 
 
-def catalogue(root: Path, pages: dict[Path, Page]) -> list[dict]:
-    edges = {}
-    for path, page in pages.items():
-        edges[path] = set()
-        for href in page.links():
-            url = urlsplit(href)
-            if not url.path or url.scheme or url.netloc or url.path.startswith("/"):
-                continue
-            target = (path.parent / unquote(url.path)).resolve()
-            if target.is_dir():
-                target /= "README.md"
-            if target in pages:
-                edges[path].add(target)
+def page_targets(page: Page):
+    for href in page.links():
+        url = urlsplit(href)
+        if not url.path or url.scheme or url.netloc or url.path.startswith("/"):
+            continue
+        target = (page.path.parent / unquote(url.path)).resolve()
+        yield target / "README.md" if target.is_dir() else target
+
+
+def catalogue(root: Path, pages: dict[Path, Page], *, workspace=False) -> list[dict]:
+    owners = {
+        path: path.relative_to(root).parts[0] if workspace else "." for path in pages
+    }
+    edges = {
+        path: {p for p in page_targets(page) if p in pages}
+        for path, page in pages.items()
+    }
 
     reached = set()
-    pending = [root / "README.md"]
+    pending = [root / owner / "README.md" for owner in set(owners.values())]
     while pending:
         path = pending.pop()
         if path not in reached:
             reached.add(path)
-            pending.extend(edges[path])
+            # A citation from another project cannot repair a missing local route.
+            pending.extend(p for p in edges[path] if owners[p] == owners[path])
     return [
         {
+            **({"project": owners[path], "lead": page.lead} if workspace else {}),
             "path": str(path.relative_to(root)),
             "title": page.title,
             "links": sorted(str(p.relative_to(root)) for p in edges[path]),
@@ -56,6 +62,22 @@ def catalogue(root: Path, pages: dict[Path, Page]) -> list[dict]:
         }
         for path, page in pages.items()
     ]
+
+
+def workspace_catalogue(root: Path) -> tuple[list[dict], list[str]]:
+    pages = {}
+    errors = []
+    for project in sorted(root.iterdir()):
+        if project.name.startswith(".") or project.is_symlink() or not project.is_dir():
+            continue
+        if any(
+            (project / name).is_file() for name in ("lakefile.toml", "lakefile.lean")
+        ):
+            try:
+                pages.update(read_pages(project))
+            except (OSError, ValueError) as exc:
+                errors.append(f"{project.name}: {exc}")
+    return catalogue(root, pages, workspace=True), errors
 
 
 def validate(root: Path, *, write: bool, built: bool) -> list[str]:
