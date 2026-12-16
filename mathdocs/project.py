@@ -3,6 +3,7 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 
 from .anchors import Page, process_md
+from .findings import check_findings
 from .headlines import check_headlines
 from .lean import LeanIndex
 
@@ -81,7 +82,7 @@ def workspace_catalogue(root: Path) -> tuple[list[dict], list[str]]:
     return catalogue(root, pages, workspace=True), errors
 
 
-def validate(root: Path, *, write: bool, built: bool) -> list[str]:
+def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
     pages = read_pages(root)
     errors = [
         f"{row['path']}: unreachable from README.md"
@@ -97,6 +98,16 @@ def validate(root: Path, *, write: bool, built: bool) -> list[str]:
             changes[path] = (page.text.encode(), replacement)
 
     errors.extend(check_headlines(index, write, changes))
+    errors.extend(
+        check_findings(
+            root,
+            pages,
+            index.citations,
+            changes,
+            fresh=fresh,
+            write=write and fresh is not None,
+        )
+    )
     if errors:
         return errors
     result = subprocess.run(

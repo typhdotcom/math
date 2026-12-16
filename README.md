@@ -27,6 +27,15 @@ shared challenge module.
 nix run .#verify -- ../pege
 ```
 
+In a project with a Blueprint chapter, trace a finding to its page, its
+proof and the results it uses. After a full build, check the chapter
+against Lean and the published paragraphs.
+
+```nu
+open ../pege/docs/findings.json | get findings.saving
+nix run .#blueprint -- ../pege
+```
+
 The [documentation guide](docs/documentation.md) covers querying the
 catalogue, writing a subject page, refreshing declaration links, checking
 against a Lean build, verifying headlines and using the tool from another

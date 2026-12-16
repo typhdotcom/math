@@ -1,6 +1,8 @@
 import argparse
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 from .lean import modules
@@ -33,6 +35,10 @@ def main(argv=None) -> int:
         description="Navigate and check a math project's documentation.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    if "MATH_BLUEPRINT_SOURCES" in os.environ:
+        bp = commands.add_parser("blueprint", help="check or publish findings")
+        bp.add_argument("root", type=Path, nargs="?", default=Path.cwd())
+        bp.add_argument("--update", action="store_true", help="publish the chapter")
     workspace = commands.add_parser(
         "catalogue", help="browse the Lean projects in a workspace"
     )
@@ -80,8 +86,23 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         root = args.root.resolve(strict=True)
-        if args.command in {"check", "update"}:
-            errors = validate(root, write=args.command == "update", built=args.built)
+        if args.command in {"check", "update", "blueprint"}:
+            if args.command == "blueprint":
+                from .blueprint import capture, findings
+                from .findings import SOURCE
+
+                chapter = root / SOURCE
+                if chapter.is_symlink() or chapter.parent.is_symlink():
+                    raise ValueError(f"Expected local {SOURCE}")
+                original = chapter.read_text()
+                fresh = findings(capture(root, original))
+                if original != chapter.read_text():
+                    raise ValueError(f"{SOURCE} changed during capture, retry")
+                errors = validate(root, write=args.update, built=True, fresh=fresh)
+            else:
+                errors = validate(
+                    root, write=args.command == "update", built=args.built
+                )
             for error in errors:
                 print(error, file=sys.stderr)
             return int(bool(errors))
@@ -111,7 +132,7 @@ def main(argv=None) -> int:
                 if row.get("lead"):
                     print(f"  {row['lead']}")
         return int(bool(errors))
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"math-docs: {exc}", file=sys.stderr)
         return 1
 

@@ -110,6 +110,67 @@ the build is current. The source scanner estimates the end of the signature
 and can miss nonstandard syntax or macro-generated declarations. Neither
 mode checks the mathematical claim in the surrounding prose.
 
+## Publish findings from Blueprint
+
+In a project with `docs/Blueprint.lean`, edit the chapter to change a
+marked paragraph. The surrounding argument, examples and links live in
+the Markdown page. Read `docs/findings.json` to find the page for a result
+or follow a question back to the definitions it concerns.
+
+```nu
+open docs/findings.json | get findings.monomial
+nix run ../math#blueprint -- --update
+nix run ../math#blueprint
+```
+
+The runner uses the project's existing Lean build. Build every module
+the chapter imports first, including `lake build Headlines` if applicable.
+Use a trusted checkout. The runner executes the chapter in a separate
+Lake project cached under `math-blueprint` in the user cache. This adapter
+targets Lean 4.37.0-rc1. Blueprint stays outside the proof dependencies.
+
+To start a chapter, use pege's `docs/Blueprint.lean` as a model. Import
+the modules that supply the evidence and use the Lake package name for
+the Blueprint project. Give each finding a stable label. For example, in a
+`#docs (Manual)` block,
+
+```lean
+:::theorem "graph" (lean := "Pege.Central.price_three_four_twelve")
+On one graph the smallest orbits modulo 3, 4 and 12 have sizes 3, 4 and 6.
+:::
+```
+
+Place the paragraph once in the README or a subject page. Use a single
+paragraph of prose that reads as Markdown. Keep links outside the markers.
+Cite each supporting declaration on that page with its qualified name.
+
+```markdown
+<!-- finding:graph -->
+
+<!-- /finding -->
+
+[Orbit sizes](Pege/ChoiceCatalysis.lean "lean:Pege.Central.price_three_four_twelve")
+```
+
+`--update` replaces everything between the markers and writes the index.
+Run the project's formatter afterwards. The publisher checks the
+whole project before writing. Each comparator theorem needs a finding
+backed by its solution. A theorem needs a complete proof and a definition
+needs an implementation. For a deduction without its own proof, use
+`:::corollary` with `(uses := "graph, quantum")`. A question can start
+with just `:::proposition "label" (tags := "question")`.
+
+In the index, `uses` records the premises named by the author. `direct`
+comes from direct references between the selected Lean declarations,
+including references in their types. Neither gives the full proof tree.
+
+Ordinary `math-docs check` detects edits to the chapter, published prose,
+placement or index offline. Rebuild and run `#blueprint` to reassess the
+evidence after changes to proofs. A completed proof alone says little
+about the accuracy of a paraphrase. For a stronger check, pege uses
+`Realizations.Authoring.expectNative` to require the exact three minima.
+A proof of a strict saving alone would leave that finding unfinished.
+
 ## Verify headline theorems
 
 A subject can have any number of headline results, including none. The

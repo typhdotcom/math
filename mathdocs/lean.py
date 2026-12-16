@@ -235,6 +235,7 @@ class LeanIndex:
         self.sources = {}
         self.artifacts = {}
         self.cited = set()
+        self.citations = set()
 
     def compiled(self, path: Path):
         if path in self.artifacts:

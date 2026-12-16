@@ -271,6 +271,7 @@ def process_md(
         if why is not None or span is None:
             errors.append(f"{md_path}:{line}: {rel_path}: {why}")
             return
+        index.citations.add((md_path, lean_file, symbol))
         s_ln, e_ln = span
         want = f"{rel_path}#L{s_ln}" + ("" if s_ln == e_ln else f"-L{e_ln}")
         if raw == want:
