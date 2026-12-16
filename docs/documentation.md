@@ -101,7 +101,7 @@ a code span supplies no route. The JSON records include each page's title,
 path, outgoing page links and reachability.
 
 All maintained Markdown prose belongs in `README.md` or under `docs/`.
-Raw scripts and data outputs stay in `experiments/` or `results/`,
+Computational scripts and saved run outputs stay as raw code and data
 cited from the relevant guide in `docs/`. `math-docs check` rejects
 unmanaged `.md` files outside `README.md` and `docs/` (ignoring hidden
 paths, dependency directories, `AGENTS.md`, `CLAUDE.md`, and `REVIEW.md`).
