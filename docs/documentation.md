@@ -6,6 +6,12 @@ When a subject deserves its own account, give it a page under `docs/` and
 link to it where the reader would want the detail. A subject can start
 with an observation and a question, long before there is a theorem.
 
+Read the first paragraph on its own, as it appears in the catalogue.
+For pege, “two choices cost less together” could describe many problems.
+The minimum orbit size of a graph labeling gives the reader a quantity
+to compare and an agent a term to follow into the proofs. The group
+construction can wait.
+
 ## Browse the collection
 
 From `math`, scan the working copies beside it. The catalogue reads visible
@@ -194,8 +200,8 @@ the catalogue. A finding can itself be that paragraph. Write it so
 someone coming from the README can understand it before learning the
 page's notation.
 
-Use ordinary links for other reasons to keep reading. Pege introduces
-the axiom audit with a question about how a theorem is phrased. A
+Use ordinary links for other reasons to keep reading. In pege a change
+in the statement of a theorem leads to the axiom audit. A
 subject several steps into an argument can be reached from its premise.
 If an edit removes the last route to a page, the update stops before
 writing. The complete map is available through `math-docs list`.
