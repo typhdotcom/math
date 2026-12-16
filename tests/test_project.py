@@ -25,6 +25,14 @@ class ProjectTests(unittest.TestCase):
         (self.root / "REVIEW.md").write_text("[Broken](missing)\n")
         (self.docs / "AGENTS.md").write_text("[Broken](missing)\n")
         self.assertEqual(validate(self.root, write=False, built=False), [])
+        (self.root / "RELATED.md").write_text("# Stray\n")
+        self.assertTrue(
+            any(
+                "unmanaged Markdown" in e
+                for e in validate(self.root, write=False, built=False)
+            )
+        )
+        (self.root / "RELATED.md").unlink()
         self.home.write_text("See `docs/topic.md` or `[Topic](docs/topic.md)`.\n")
         rows = catalogue(self.root, read_pages(self.root))
         self.assertEqual(

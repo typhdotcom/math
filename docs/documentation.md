@@ -100,10 +100,11 @@ other pages. A link to a directory leads to its `README.md`. A filename in
 a code span supplies no route. The JSON records include each page's title,
 path, outgoing page links and reachability.
 
-Research logs and evidence can stay alongside the work they document.
-Links to them are checked, but files outside the reading path do not
-become part of the catalogue by being cited. Hidden paths, `AGENTS.md`,
-`CLAUDE.md` and `REVIEW.md` are outside the catalogue.
+All maintained Markdown prose belongs in `README.md` or under `docs/`.
+Raw scripts and data outputs stay in `experiments/` or `results/`,
+cited from the relevant guide in `docs/`. `math-docs check` rejects
+unmanaged `.md` files outside `README.md` and `docs/` (ignoring hidden
+paths, dependency directories, `AGENTS.md`, `CLAUDE.md`, and `REVIEW.md`).
 
 `modules` reads the library roots in `lakefile.toml` and looks for a title
 in each source file's first `/-!` block. It lists conventional module trees

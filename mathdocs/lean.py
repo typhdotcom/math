@@ -6,7 +6,7 @@ from pathlib import Path
 
 DECL_RE = re.compile(
     r"^\s*(?:@\[[^\]]*\]\s*)*(?:(?:public|private|protected|noncomputable|partial|unsafe|scoped)\s+)*"
-    r"(theorem|lemma|def|abbrev|inductive|structure|class|opaque|axiom)\s+([^\s:({⦃\[]+)"
+    r"(theorem|lemma|def|abbrev|inductive|structure|class|instance|opaque|axiom)\s+([^\s:({⦃\[]+)"
 )
 SCOPE_OPEN_RE = re.compile(
     r"^(?:@\[[^\]]*\]\s*)*(?:(?:noncomputable|public|private|meta)\s+)*(namespace|section|mutual)(?:\s+([^\s]+))?\s*$"

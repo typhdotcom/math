@@ -11,6 +11,30 @@ from .headlines import check_headlines
 from .lean import LeanIndex
 
 
+IGNORED_MD_NAMES = {"AGENTS.md", "CLAUDE.md", "REVIEW.md"}
+IGNORED_TOP_DIRS = {"deps", "target", "node_modules", "result"}
+
+
+def stray_markdown(root: Path) -> list[str]:
+    """Report Markdown files outside README.md and docs/."""
+    strays = []
+    for path in sorted(root.rglob("*.md")):
+        rel = path.relative_to(root)
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        if rel.parts[0] in IGNORED_TOP_DIRS:
+            continue
+        if path.name in IGNORED_MD_NAMES:
+            continue
+        if rel == Path("README.md") or rel.parts[0] == "docs":
+            continue
+        strays.append(
+            f"{rel}: unmanaged Markdown outside README.md and docs/; "
+            "consolidate into docs/ or remove"
+        )
+    return strays
+
+
 def read_pages(root: Path) -> dict[Path, Page]:
     home = root / "README.md"
     if not home.is_file() or home.is_symlink():
@@ -20,7 +44,7 @@ def read_pages(root: Path) -> dict[Path, Page]:
     if docs.is_symlink():
         raise ValueError(f"{docs}: expected a local directory")
     for path in sorted(docs.rglob("*.md")):
-        if path.name in {"AGENTS.md", "CLAUDE.md", "REVIEW.md"} or any(
+        if path.name in IGNORED_MD_NAMES or any(
             part.startswith(".") for part in path.relative_to(docs).parts
         ):
             continue
@@ -93,6 +117,7 @@ def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
     rows, errors = prepare_findings(root, pages, changes, fresh=fresh, write=write)
     if errors:
         return errors
+    errors.extend(stray_markdown(root))
     errors.extend(
         f"{row['path']}: unreachable from README.md"
         for row in catalogue(root, pages)
