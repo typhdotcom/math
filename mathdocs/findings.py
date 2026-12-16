@@ -20,11 +20,6 @@ def placements(pages):
             if t.type != "html_block" or t.level:
                 continue
             marker = t.content.strip()
-            if start is not None and marker in {
-                "<!-- subjects -->",
-                "<!-- /subjects -->",
-            }:
-                raise ValueError(f"{path}: subjects block overlaps finding {key}")
             if marker.startswith("<!-- finding:"):
                 match = re.fullmatch(r"<!-- finding:([\w.-]+) -->", marker)
                 if not match or start is not None or match[1] in blocks:

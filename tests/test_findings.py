@@ -139,103 +139,40 @@ class PublicationTests(unittest.TestCase):
         text = self.home.read_text()
         start = text.index("<!-- finding:q")
         self.subject.write_text("# Generalizations\n\n" + text[start:])
-        self.home.write_text(text[:start] + "<!-- subjects -->\n\n<!-- /subjects -->\n")
-
-    def test_routes_use_newly_published_lead_and_survive_rename(self):
-        self.split_subject()
-        self.publish()
-        self.assertIn("[Generalizations](docs/answers.md)", self.home.read_text())
-        self.assertIn("Does it generalize?", self.home.read_text())
-        self.assertEqual(self.check(), [])
-        self.rows["q"]["text"] = "What if we weaken the hypothesis?"
-        self.subject = self.subject.rename(self.root / "docs/weaker case.md")
-        self.publish()
-        readme = self.home.read_text()
-        self.assertIn("docs/weaker%20case.md", readme)
-        self.assertNotIn("answers.md", readme)
-        self.assertIn("What if we weaken the hypothesis?", readme)
-        self.assertEqual(self.check(), [])
-
-    def test_offline_refresh_and_no_partial_writes(self):
-        self.split_subject()
-        self.publish()
-        before = self.home.read_bytes()
-        old_index = self.index.read_bytes()
-        self.subject.write_text(
-            "# **Open** question\n\nRead the [argument](../README.md) for `x`.\n\n"
-            + self.subject.read_text().split("\n", 2)[2]
-        )
-        self.assertIn("stale subjects", self.check()[0])
-        (self.root / "docs/orphan.md").write_text("Forgotten")
-        self.assertTrue(self.check(write=True))
-        self.assertEqual(self.home.read_bytes(), before)
-        (self.root / "docs/orphan.md").unlink()
-        self.assertEqual(self.check(write=True), [])
-        self.assertIn("[Open question]", self.home.read_text())
-        self.assertIn("Read the argument for x.", self.home.read_text())
-        self.assertEqual(self.index.read_bytes(), old_index)
-        self.assertEqual(self.check(), [])
+        self.home.write_text(text[:start] + "See [Generalizations](docs/answers.md).\n")
 
     def test_move_offline_requires_unchanged_prose_and_evidence(self):
         self.split_subject()
         self.publish()
         old = self.index.read_bytes()
         moved = self.subject.rename(self.root / "docs/next.md")
+        self.home.write_text(
+            self.home.read_text().replace("docs/answers.md", "docs/next.md")
+        )
         original = moved.read_text()
         moved.write_text(original.replace("generalize", "fail"))
         self.assertTrue(self.check(write=True))
         self.assertEqual(old, self.index.read_bytes())
         moved.write_text(original)
         self.assertEqual(self.check(write=True), [])
-        self.assertIn("docs/next.md", self.home.read_text())
+        self.assertEqual(
+            json.loads(self.index.read_text())["findings"]["q"]["page"],
+            "docs/next.md",
+        )
         self.assertEqual(self.check(), [])
         self.assertEqual(self.check(fresh=self.rows), [])
 
-    def test_subjects_need_a_slot_and_a_lead(self):
-        self.split_subject()
-        home = self.home.read_text()
-        self.home.write_text(home.split("<!-- subjects")[0])
-        self.assertIn("<!-- subjects -->", self.check(True, self.rows)[0])
-        self.home.write_text(home)
-        self.subject.write_text("## Details\n\n" + self.subject.read_text())
-        self.assertIn("opening paragraph", self.check(True, self.rows)[0])
-        self.assertFalse(self.index.exists())
-
-    def test_removing_an_edge_never_strands_a_subject(self):
+    def test_offline_update_rejects_unreachable_page_without_partial_writes(self):
         self.split_subject()
         self.publish()
-        before = self.home.read_text()
-        self.rows["q"]["uses"] = []
-        self.assertIn("unreachable", self.check(True, self.rows)[0])
-        self.assertEqual(self.home.read_text(), before)
-        self.home.write_text(before + "\nSee the [question](docs/answers.md).\n")
-        self.publish()
-        self.assertEqual(self.home.read_text().count("docs/answers.md"), 1)
-        self.assertEqual(self.check(), [])
+        before = self.home.read_bytes()
+        old_index = self.index.read_bytes()
+        (self.root / "docs/orphan.md").write_text("# Forgotten\n\nUnlinked.\n")
+        self.assertIn("unreachable", self.check(write=True)[0])
+        self.assertEqual(self.home.read_bytes(), before)
+        self.assertEqual(self.index.read_bytes(), old_index)
 
-    def test_only_direct_neighbors_in_both_directions(self):
-        self.split_subject()
-        self.rows["q"]["uses"] = []
-        self.rows["a"]["direct"] = ["q"]
-        self.rows["x"] = dict(self.rows["q"], uses=["q"], text="Another question?")
-        (self.root / "docs/further.md").write_text(
-            "# Further\n\n<!-- finding:x -->\n\n<!-- /finding -->\n"
-        )
-        self.subject.write_text(self.subject.read_text() + "\n[Further](further.md)\n")
-        self.publish()
-        self.assertIn("answers.md", self.home.read_text())
-        self.assertNotIn("further.md", self.home.read_text())
-        self.assertEqual(self.check(), [])
-
-    def test_subjects_block_cannot_swallow_a_finding(self):
-        self.home.write_text(
-            "<!-- subjects -->\n\n" + self.home.read_text() + "\n<!-- /subjects -->\n"
-        )
-        with self.assertRaisesRegex(ValueError, "inside subjects"):
-            self.check(True, self.rows)
-        self.assertFalse(self.index.exists())
-
-    def test_multiple_headlines_promote_one_independent_subject(self):
+    def test_multiple_headlines_require_challenge_links_and_findings(self):
         self.split_subject()
         comparator = self.root / "comparator"
         comparator.mkdir()
@@ -254,13 +191,14 @@ class PublicationTests(unittest.TestCase):
         self.subject.write_text(
             self.subject.read_text()
             + "\n"
-            + "".join(f'[{n}](../comparator/Solution.lean "lean:{n}")\n' for n in names)
+            + "".join(
+                f'[{n}](../comparator/Solution.lean "lean:{n}") '
+                f'[challenge](../comparator/Challenge.lean "lean:{n}")\n'
+                for n in names
+            )
         )
         self.publish()
-        readme = self.home.read_text()
-        self.assertEqual(readme.count("docs/answers.md"), 1)
-        self.assertIn("[Challenge statement 1]", readme)
-        self.assertIn("[Challenge statement 2]", readme)
-        self.assertIn("comparator/Challenge.lean#L1", readme)
-        self.assertIn("comparator/Challenge.lean#L2", readme)
+        subject = self.subject.read_text()
+        self.assertIn("comparator/Challenge.lean#L1", subject)
+        self.assertIn("comparator/Challenge.lean#L2", subject)
         self.assertEqual(self.check(), [])

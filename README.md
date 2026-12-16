@@ -25,11 +25,10 @@ math-docs check
 For projects with a comparator challenge, run `math-verify` to check all
 the headline theorems together.
 
-In a project with a Blueprint chapter, the README can introduce the
-subjects connected to its opening findings and link straight to the
-headline statements. Edit a subject's own opening and refresh the
-[reading list](docs/documentation.md#derive-the-readme-reading-list)
-offline. After a full build, check the chapter against Lean.
+In a project with a Blueprint chapter, `math-blueprint` checks the
+marked findings against Lean and publishes their prose into `docs/`.
+`math-docs update` refreshes Lean declaration links, comparator configs,
+and finding locations offline.
 
 ```nu
 math-docs update

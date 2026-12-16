@@ -1,37 +1,34 @@
 # Documentation across projects
 
-Open the README with what the project studies, what it has established
-and the setting in which that holds. In an exploration, explain the
-question and what the current formalization lets someone investigate.
-The first paragraph also represents the whole project in the catalogue.
+A project README should stand on its own for both human and LLM readers.
+Open directly with what the project formalizes or studies, what it has
+established, and in what setting—neither obsessively qualified nor
+sanitized of mathematical meaning. Follow with the headline results (under
+their familiar names, with key hypotheses), a brief map of the codebase and
+`docs/` guides, and the exact commands to build and verify.
 
-Give readers the names they would search for. Someone looking for
-Solovay’s completeness theorem should be able to find it from a README
-even if the comparator challenge checks a particular decision procedure.
-Link the subject guide where the reader can learn how the results fit
-together. A few links to the main source directories can explain where
-to start reading the implementation.
+Give each `docs/*.md` guide a real overview opening paragraph before any
+narrower `<!-- finding:... -->` block. `math-docs catalogue` uses the first
+paragraph of every `README.md` and `docs/*.md` page for cross-project
+browsing.
 
 ## Brief for a curation pass
 
-> Curate this checkout for someone who might use its mathematics. Read
-> the current proofs and experiments before trusting the existing pitch.
-> Which branches would a reader miss if they saw only the opening example
-> and the challenge statements? Compare the README with the library’s
-> imports, major theorems and live questions. Restore missing routes and
-> name the hypotheses that change the scope of the results.
+> Curate this checkout so the README stands alone for a mathematician, a
+> passerby, or an LLM representing the project. Read the actual Lean
+> proofs, imports, and experiments before trusting any existing pitch.
+> Open directly with what the project is and its headline results under
+> their standard names, naming the hypotheses that govern scope. Do not
+> bury the project's identity under a teaser or a single narrow example.
 >
-> Read the assembled README and catalogue on their own. Can someone tell
-> what the project is, find a result by its usual name and locate the code
-> behind it? Check each compressed example against the theorem. If it
-> compares two statements, did both survive the edit? Distinguish a
-> deduction from a checked claim or an open question.
+> Check every major branch of the library against the README and `docs/`:
+> restore missing routes, include a concise source map, and keep
+> comparator/axiom audits clear and distinct. Put each `docs/*.md` page's
+> overview in its opening paragraph above any narrow finding markers.
 >
-> Read the old account once more for a motive, counterexample or failed
-> approach worth keeping. Remove superseded accounts and refresh generated
-> material from its source. Try the published commands in a clean checkout.
-> Fix missing dependencies in the build configuration.
-> Report what you actually tried and what remains uncertain.
+> Read any prior account for motives, counterexamples, or design choices
+> worth keeping. Remove stale claims, refresh links and generated files,
+> and verify the published build and check commands in a clean environment.
 
 When delegating subjects, ask each reader to bring back the proposed
 opening and the evidence that most changed it. One editor reads across
@@ -217,43 +214,6 @@ evidence after changes to proofs. A completed proof alone says little
 about the accuracy of a paraphrase. For a stronger check, pege uses
 `Realizations.Authoring.expectNative` to require the exact three minima.
 A proof of a strict saving alone would leave that finding unfinished.
-
-## Derive the README reading list
-
-Place this pair of comments where the reader needs the subject guides.
-The list between them belongs to the publisher. A finding can live
-entirely on a subject page.
-
-```markdown
-<!-- subjects -->
-
-<!-- /subjects -->
-```
-
-The list includes every subject with a comparator solution and every
-subject connected directly to a finding in the README. Both directions
-count. In pege, the character-root proof uses the graph result, the
-quantum argument cites it as a premise, and hyperfocal splitting has
-its own challenge. Each page appears once, in path order, with links
-to the corresponding challenge statements where applicable.
-
-The preview uses the subject's title and opening paragraph, just like
-the catalogue. When a page covers several results, introduce the subject
-in that paragraph and put the narrower finding below it. The publisher
-checks the routes it can derive. It cannot tell which mathematics the
-reader would miss by following only those routes.
-
-Use ordinary links for other reasons to keep reading. In pege a change
-in the statement of a theorem leads to the axiom audit. A
-subject several steps into an argument can be reached from its premise.
-If an edit removes the last route to a page, the update stops before
-writing. The complete map is available through `math-docs list`.
-
-Run `math-docs update` after moving an unchanged finding or editing a
-page's title or introduction. It checks the saved evidence and prose,
-then updates page locations and the reading list offline. Chapter edits
-go through `math-blueprint --update`, which refreshes both
-the findings and the list in one pass.
 
 ## Verify headline theorems
 

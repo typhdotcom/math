@@ -9,7 +9,6 @@ from .anchors import Page, process_md
 from .findings import check_evidence, prepare_findings
 from .headlines import check_headlines
 from .lean import LeanIndex
-from .subjects import prepare_subjects
 
 
 def read_pages(root: Path) -> dict[Path, Page]:
@@ -94,7 +93,6 @@ def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
     rows, errors = prepare_findings(root, pages, changes, fresh=fresh, write=write)
     if errors:
         return errors
-    errors.extend(prepare_subjects(index, pages, rows, write))
     errors.extend(
         f"{row['path']}: unreachable from README.md"
         for row in catalogue(root, pages)
