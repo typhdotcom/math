@@ -259,6 +259,8 @@ class PublicationTests(unittest.TestCase):
         self.publish()
         readme = self.home.read_text()
         self.assertEqual(readme.count("docs/answers.md"), 1)
+        self.assertIn("[Challenge statement 1]", readme)
+        self.assertIn("[Challenge statement 2]", readme)
         self.assertIn("comparator/Challenge.lean#L1", readme)
         self.assertIn("comparator/Challenge.lean#L2", readme)
         self.assertEqual(self.check(), [])

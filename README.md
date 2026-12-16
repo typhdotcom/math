@@ -2,8 +2,8 @@
 
 Tools for exploring and maintaining a collection of mathematics projects.
 
-Run `nix develop` here to put the tools on your path. From a directory
-of Lean projects, browse the collection.
+Run `nix develop github:typhdotcom/math` on x86-64 Linux to put the tools
+on your path. From a directory of Lean projects, browse the collection.
 
 ```nu
 math-docs catalogue .

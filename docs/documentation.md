@@ -233,7 +233,7 @@ subject connected directly to a finding in the README. Both directions
 count. In pege, the character-root proof uses the graph result, the
 quantum argument cites it as a premise, and hyperfocal splitting has
 its own challenge. Each page appears once, in path order, with links
-to the corresponding Mathlib statements where applicable.
+to the corresponding challenge statements where applicable.
 
 The preview uses the subject's title and opening paragraph, just like
 the catalogue. A finding can itself be that paragraph. Write it so
@@ -263,14 +263,18 @@ math-docs update
 math-verify
 ```
 
-To add a result, state it in `comparator/Challenge.lean` using Mathlib
-alone and leave its proof as `sorry`. In `comparator/Solution.lean`, give
+To add a result, state it in `comparator/Challenge.lean` and leave its
+proof as `sorry`. Readers have to trust the imports of that file. Use
+Mathlib alone when it supplies the vocabulary. For a theorem about a
+project's own formal system, identify the definitions it relies on and
+keep the modules proving the result out of the challenge.
+In `comparator/Solution.lean`, give
 the same statement under the same qualified name and prove it from the
 library. The modules build separately. Link the claim on the page where
 you explain it, for example in `docs/hyperfocal-splitting.md`.
 
 ```markdown
-[Mathlib statement](../comparator/Challenge.lean "lean:Headline.hyperfocal_splitting")
+[Challenge statement](../comparator/Challenge.lean "lean:Headline.hyperfocal_splitting")
 ```
 
 `update` derives the theorem list in `comparator/config.json` and the
@@ -305,11 +309,11 @@ review the trust assumptions in `lake help comparator`.
 
 ## Use from a flake
 
-Add the forge input to the project's `flake.nix`. Keep math's own Nixpkgs
+Add the public input to the project's `flake.nix`. Keep math's own Nixpkgs
 pin so projects using the same tools can reuse the Blueprint build.
 
 ```nix
-inputs.math.url = "git+https://git.typh.com/typh/math.git";
+inputs.math.url = "github:typhdotcom/math";
 ```
 
 In the project's flake-parts module, include the tools in its development

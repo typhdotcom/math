@@ -82,7 +82,7 @@ def prepare_subjects(index, pages, rows, write):
         )
         items.append(f"- **[{title}]({quote(path)})**\\\n{lead}")
         for i, name in enumerate(sorted(names), 1):
-            label = "Mathlib statement" + (f" {i}" if len(names) > 1 else "")
+            label = "Challenge statement" + (f" {i}" if len(names) > 1 else "")
             items.append(f'  [{label}](comparator/Challenge.lean "lean:{name}")')
 
     body = "\n".join(items)
