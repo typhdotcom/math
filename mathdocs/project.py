@@ -1,11 +1,13 @@
 from pathlib import Path
 import subprocess
+from tempfile import NamedTemporaryFile
 from urllib.parse import unquote, urlsplit
 
 from .anchors import Page, process_md
-from .findings import check_findings
+from .findings import check_evidence, prepare_findings
 from .headlines import check_headlines
 from .lean import LeanIndex
+from .subjects import prepare_subjects
 
 
 def read_pages(root: Path) -> dict[Path, Page]:
@@ -83,37 +85,43 @@ def workspace_catalogue(root: Path) -> tuple[list[dict], list[str]]:
 
 
 def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
-    pages = read_pages(root)
-    errors = [
+    original_pages = read_pages(root)
+    pages = original_pages.copy()
+    changes = {}
+    index = LeanIndex(root, built)
+    rows, errors = prepare_findings(root, pages, changes, fresh=fresh, write=write)
+    if errors:
+        return errors
+    errors.extend(prepare_subjects(index, pages, rows, write))
+    errors.extend(
         f"{row['path']}: unreachable from README.md"
         for row in catalogue(root, pages)
         if not row["reachable"]
-    ]
-    index = LeanIndex(root, built)
-    changes = {}
+    )
     for path, page in pages.items():
         replacement, problems = process_md(page, index, write)
         errors.extend(problems)
-        if replacement is not None:
-            changes[path] = (page.text.encode(), replacement)
-
+        before = original_pages[path].text
+        after = replacement if replacement is not None else page.text
+        if before != after:
+            changes[path] = (before.encode(), after)
+    errors.extend(check_evidence(root, rows, index.citations))
     errors.extend(check_headlines(index, write, changes))
-    errors.extend(
-        check_findings(
-            root,
-            pages,
-            index.citations,
-            changes,
-            fresh=fresh,
-            write=write and fresh is not None,
-        )
-    )
     if errors:
         return errors
-    result = subprocess.run(
-        ["lychee", "--offline", "--no-progress", "--include-fragments", *pages],
-        cwd=root,
-    )
+    # A renamed subject can leave a broken link in the previous reading list.
+    # Check the proposed README in the same directory so relative links resolve.
+    command = ["lychee", "--offline", "--no-progress", "--include-fragments"]
+    home = root / "README.md"
+    if home in changes:
+        with NamedTemporaryFile(dir=root, suffix=".md") as tmp:
+            tmp.write(changes[home][1].encode())
+            tmp.flush()
+            result = subprocess.run(
+                [*command, tmp.name, *[p for p in pages if p != home]], cwd=root
+            )
+    else:
+        result = subprocess.run([*command, *pages], cwd=root)
     if result.returncode:
         return ["offline link check failed"]
 

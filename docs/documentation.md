@@ -171,6 +171,41 @@ about the accuracy of a paraphrase. For a stronger check, pege uses
 `Realizations.Authoring.expectNative` to require the exact three minima.
 A proof of a strict saving alone would leave that finding unfinished.
 
+## Derive the README reading list
+
+Place this pair of comments where the reader is ready to explore a
+finding in depth. The list between them belongs to the publisher.
+
+```markdown
+<!-- subjects -->
+
+<!-- /subjects -->
+```
+
+The list includes every subject with a comparator solution and every
+subject connected directly to a finding in the README. Both directions
+count. In pege, the character-root proof uses the graph result, the
+quantum argument cites it as a premise, and hyperfocal splitting has
+its own challenge. Each page appears once, in path order, with links
+to the corresponding Mathlib statements where applicable.
+
+The preview uses the subject's title and opening paragraph, just like
+the catalogue. A finding can itself be that paragraph. Write it so
+someone coming from the README can understand it before learning the
+page's notation.
+
+Use ordinary links for other reasons to keep reading. Pege introduces
+the axiom audit with a question about how a theorem is phrased. A
+subject several steps into an argument can be reached from its premise.
+If an edit removes the last route to a page, the update stops before
+writing. The complete map is available through `math-docs list`.
+
+Run `math-docs update` after moving an unchanged finding or editing a
+page's title or introduction. It checks the saved evidence and prose,
+then updates page locations and the reading list offline. Chapter edits
+go through `nix run ../math#blueprint -- --update`, which refreshes both
+the findings and the list in one pass.
+
 ## Verify headline theorems
 
 A subject can have any number of headline results, including none. The

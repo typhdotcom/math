@@ -27,12 +27,15 @@ shared challenge module.
 nix run .#verify -- ../pege
 ```
 
-In a project with a Blueprint chapter, trace a finding to its page, its
-proof and the results it uses. After a full build, check the chapter
-against Lean and the published paragraphs.
+In a project with a Blueprint chapter, the README can introduce the
+subjects connected to its opening findings and link straight to the
+headline statements. Edit a subject's own opening and refresh the
+[reading list](docs/documentation.md#derive-the-readme-reading-list)
+offline. After a full build, check the chapter against Lean.
 
 ```nu
 open ../pege/docs/findings.json | get findings.saving
+nix run . -- update ../pege
 nix run .#blueprint -- ../pege
 ```
 

@@ -62,8 +62,8 @@ def main(argv=None) -> int:
     for name, help_text in [
         ("list", "list maintained pages and their routes from README.md"),
         ("modules", "list Lean library modules and their documentation titles"),
-        ("check", "check routes, local links and Lean signature links"),
-        ("update", "refresh Lean signature links after validating all pages"),
+        ("check", "check findings, routes, local links and Lean signature links"),
+        ("update", "refresh README subjects and links after validating all pages"),
     ]:
         sub = commands.add_parser(name, help=help_text)
         sub.add_argument(

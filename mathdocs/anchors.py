@@ -93,7 +93,10 @@ class Page:
 
     @classmethod
     def read(cls, path: Path):
-        text = path.read_bytes().decode("utf-8")
+        return cls.parse(path, path.read_bytes().decode("utf-8"))
+
+    @classmethod
+    def parse(cls, path: Path, text: str):
         env = {}
         tokens = make_parser().parse(text, env)
         return cls(path, text, tokens, env.get("references", {}))
@@ -102,7 +105,7 @@ class Page:
     def title(self):
         for i, token in enumerate(self.tokens):
             if token.type == "heading_open" and token.tag == "h1":
-                return self.tokens[i + 1].content
+                return plain_text(self.tokens[i + 1])
         return None
 
     @property
@@ -114,13 +117,7 @@ class Page:
             if token.type == "heading_open" and token.tag != "h1":
                 break
             if token.type == "paragraph_open":
-                parts = []
-                for child in self.tokens[i + 1].children:
-                    if child.type in {"text", "code_inline"}:
-                        parts.append(child.content)
-                    elif child.type in {"softbreak", "hardbreak"}:
-                        parts.append(" ")
-                if text := "".join(parts).strip():
+                if text := plain_text(self.tokens[i + 1]):
                     return text
         return None
 
@@ -131,6 +128,16 @@ class Page:
                     yield child.attrGet("href") or ""
                 elif child.type in {"html_inline", "html_block"}:
                     yield from html_links(child.content)
+
+
+def plain_text(token):
+    parts = []
+    for child in token.children:
+        if child.type in {"text", "code_inline"}:
+            parts.append(child.content)
+        elif child.type in {"softbreak", "hardbreak"}:
+            parts.append(" ")
+    return "".join(parts).strip()
 
 
 def html_links(content):
