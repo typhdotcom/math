@@ -113,7 +113,9 @@ def sig_end_line(lines: list[str], start_idx: int, name_end_col: int) -> int:
     return last_nonblank + 1
 
 
-def parse_lean_decls(lean_path: Path) -> list[tuple[list[str], int, int]]:
+def parse_lean_decls(
+    lean_path: Path, *, theorems_only=False
+) -> list[tuple[list[str], int, int]]:
     clean = strip_comments(lean_path.read_text(encoding="utf-8"))
     lines = clean.splitlines()
     scopes: list[tuple[str, list[str]]] = []
@@ -147,7 +149,7 @@ def parse_lean_decls(lean_path: Path) -> list[tuple[list[str], int, int]]:
                         scopes.pop()
             continue
         m_decl = DECL_RE.match(raw)
-        if m_decl:
+        if m_decl and (not theorems_only or m_decl[1] in {"theorem", "lemma"}):
             raw_name = m_decl.group(2)
             parts = split_name(raw_name)
             if parts and parts[0] == "_root_":
@@ -222,6 +224,7 @@ class LeanIndex:
         self.built = built
         self.sources = {}
         self.artifacts = {}
+        self.cited = set()
 
     def compiled(self, path: Path):
         if path in self.artifacts:
@@ -279,4 +282,6 @@ class LeanIndex:
                     None,
                     f"'{symbol}' starts at line {compiled[0]} in Lean metadata, {span[0]} in source",
                 )
+        if span:
+            self.cited.add((path, span[0]))
         return span, error

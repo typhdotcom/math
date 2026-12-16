@@ -19,9 +19,18 @@ nix run . -- modules ../incomplete
 nix run . -- check ../incomplete
 ```
 
+Run one comparator check for a project's headline theorems. In a prepared
+Lean checkout such as `pege`, the subject pages link to statements in a
+shared challenge module.
+
+```nu
+nix run .#verify -- ../pege
+```
+
 The [documentation guide](docs/documentation.md) covers querying the
 catalogue, writing a subject page, refreshing declaration links, checking
-against a Lean build and using the tool from another flake.
+against a Lean build, verifying headlines and using the tool from another
+flake.
 
 Run `nix develop` for `math-docs` and its dependencies. `nix flake check`
 checks this guide and runs the test suite. [Apache 2.0](LICENSE).

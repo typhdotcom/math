@@ -110,6 +110,60 @@ the build is current. The source scanner estimates the end of the signature
 and can miss nonstandard syntax or macro-generated declarations. Neither
 mode checks the mathematical claim in the surrounding prose.
 
+## Verify headline theorems
+
+A subject can have any number of headline results, including none. The
+whole project shares one [comparator](https://github.com/leanprover/comparator)
+configuration. In a project beside `math`, run these from the project root.
+
+```nu
+nix run ../math -- update
+nix run ../math#verify
+```
+
+To add a result, state it in `comparator/Challenge.lean` using Mathlib
+alone and leave its proof as `sorry`. In `comparator/Solution.lean`, give
+the same statement under the same qualified name and prove it from the
+library. The modules build separately. Link the claim on the page where
+you explain it, for example in `docs/hyperfocal-splitting.md`.
+
+```markdown
+[Mathlib statement](../comparator/Challenge.lean "lean:Headline.hyperfocal_splitting")
+```
+
+`update` derives the theorem list in `comparator/config.json` and the
+`#print axioms` commands in `comparator/axiom-audit.lean` from the challenge.
+Use ordinary named `theorem` or `lemma` declarations. Both `check` and
+`update` report unmatched names and statements without a citation.
+
+For the first result, also supply project metadata in
+`comparator/formalization.yaml` and expose the two modules to Lake.
+The tooling checks for the metadata file and leaves its contents to the
+project. In `lakefile.toml` the library can be as small as
+
+```toml
+[[lean_lib]]
+name = "Headlines"
+roots = ["comparator.Challenge", "comparator.Solution"]
+```
+
+Build `lake build Headlines` before `check --built` if this library is
+outside the default targets.
+
+`verify` runs the documentation checks, then comparator checks statement
+identity and the axiom closure and runs both nanoda and Lean. It permits
+`propext`, `Classical.choice` and `Quot.sound`. Review the challenge itself
+to judge whether it expresses the claim you intended.
+
+Use a trusted local checkout with the project's dependencies prepared.
+On x86-64 Linux the runner builds comparator and lean4export once per
+Elan toolchain and source revision in the user cache. The Nix package
+pins comparator v4.35.0 and adapts the exporter's JSON parser for Lean
+4.37.0-rc1, the version tested with `pege`. Landrun runs Lake, the
+exporter and nanoda. The command uses the existing working tree and build
+cache, so independent reviewers should follow upstream's guidance on
+isolating untrusted submissions.
+
 ## Use from a flake
 
 The package is `packages.x86_64-linux.math-docs`. With the math flake as

@@ -54,6 +54,51 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(self.page.read_text(), "[`B.same`](../A.lean#L9)\n")
         self.assertEqual(validate(self.root, write=False, built=False), [])
 
+    def test_many_claims_share_one_check(self):
+        folder = self.root / "comparator"
+        folder.mkdir()
+        (folder / "formalization.yaml").write_text('version: "v0.3"\n')
+        self.page.write_text("[`Headline.a`](../comparator/Challenge.lean)\n")
+        challenge = folder / "Challenge.lean"
+        solution = folder / "Solution.lean"
+        config = folder / "config.json"
+        audit = folder / "axiom-audit.lean"
+        challenge.write_text(
+            "namespace Headline\ntheorem a : True := by sorry\n"
+            "theorem b : True := by sorry\nend Headline\n"
+        )
+        solution.write_text("theorem Headline.a : True := trivial\n")
+
+        def update():
+            return validate(self.root, write=True, built=False)
+
+        errors = update()
+        self.assertTrue(any("missing from" in e for e in errors))
+        self.assertTrue(any("link to" in e for e in errors))
+        self.assertFalse(config.exists())
+        self.assertNotIn("#L", self.page.read_text())
+        solution.write_text(
+            solution.read_text() + "theorem Headline.b : True := trivial\n"
+        )
+        self.home.write_text(
+            self.home.read_text() + '[B](comparator/Challenge.lean "lean:Headline.b")\n'
+        )
+        self.assertEqual(update(), [])
+        self.assertEqual(
+            json.loads(config.read_text())["theorem_names"],
+            ["Headline.a", "Headline.b"],
+        )
+        self.assertEqual(audit.read_text().count("#print axioms"), 2)
+        self.assertEqual(validate(self.root, write=False, built=False), [])
+        data = json.loads(config.read_text())
+        data["theorem_names"].pop()
+        config.write_text(json.dumps(data))
+        self.assertTrue(validate(self.root, write=False, built=False))
+        self.assertEqual(update(), [])
+        data["permitted_axioms"].append("sorryAx")
+        config.write_text(json.dumps(data))
+        self.assertTrue(update())
+
     def test_metadata(self):
         (self.root / "lakefile.toml").write_text(
             '[[lean_lib]]\nname="A"\nsrcDir="src"\n'

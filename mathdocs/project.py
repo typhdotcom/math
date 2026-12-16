@@ -3,6 +3,7 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 
 from .anchors import Page, process_md
+from .headlines import check_headlines
 from .lean import LeanIndex
 
 
@@ -93,8 +94,9 @@ def validate(root: Path, *, write: bool, built: bool) -> list[str]:
         replacement, problems = process_md(page, index, write)
         errors.extend(problems)
         if replacement is not None:
-            changes[path] = replacement
+            changes[path] = (page.text.encode(), replacement)
 
+    errors.extend(check_headlines(index, write, changes))
     if errors:
         return errors
     result = subprocess.run(
@@ -105,10 +107,13 @@ def validate(root: Path, *, write: bool, built: bool) -> list[str]:
         return ["offline link check failed"]
 
     # Resolve the whole project before touching any page.
-    for path in changes:
-        if path.is_symlink() or path.read_bytes() != pages[path].text.encode():
+    for path, (original, _) in changes.items():
+        if (
+            path.is_symlink()
+            or (path.read_bytes() if path.exists() else None) != original
+        ):
             return [f"{path}: changed during validation, retry"]
-    for path, replacement in changes.items():
+    for path, (_, replacement) in changes.items():
         path.write_bytes(replacement.encode("utf-8"))
         print(f"Updated {path.relative_to(root)}")
     return []
