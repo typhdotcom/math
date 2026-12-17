@@ -142,3 +142,20 @@ class AnchorTests(unittest.TestCase):
                         self.assertEqual(
                             process_md(Page.read(path), index, False), (None, [])
                         )
+
+    def test_char_literal_double_quote_does_not_open_string(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            lean = root / "Json.lean"
+            lean.write_text(
+                "namespace Droste.Json\n"
+                "def escape (c : Char) : List Char :=\n"
+                "  if c = '\"' then ['\\\\', '\"'] else [c]\n"
+                "theorem parse_render (x : Nat) : x = x := rfl\n"
+                "end Droste.Json\n",
+                encoding="utf-8",
+            )
+            index = LeanIndex(root)
+            span, err = index.resolve(lean, "Droste.Json.parse_render")
+            self.assertIsNone(err)
+            self.assertEqual(span, (4, 4))

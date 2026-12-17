@@ -48,6 +48,27 @@ def strip_comments(src: str) -> str:
             while i < n and src[i] != "\n":
                 out.append(" ")
                 i += 1
+        elif ch == "'" and (i == 0 or not (src[i - 1].isalnum() or src[i - 1] in "_'")):
+            if (
+                i + 2 < n
+                and src[i + 1] != "\\"
+                and src[i + 1] != "\n"
+                and src[i + 2] == "'"
+            ):
+                out.append("' '")
+                i += 3
+            elif i + 3 < n and src[i + 1] == "\\":
+                end = src.find("'", i + 3)
+                nl = src.find("\n", i + 1)
+                if end != -1 and (nl == -1 or end < nl) and end - i <= 7:
+                    out.append("'" + " " * (end - i - 1) + "'")
+                    i = end + 1
+                else:
+                    out.append(ch)
+                    i += 1
+            else:
+                out.append(ch)
+                i += 1
         elif ch == '"':
             out.append(ch)
             i += 1
