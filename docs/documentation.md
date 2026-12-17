@@ -224,8 +224,19 @@ configuration. Run these from the project root.
 
 ```nu
 math-docs update
+math-docs axioms
 math-verify
 ```
+
+`math-docs axioms` is the fast pre-commit axiom gate: it reads
+`theorem_names` and `permitted_axioms` from `comparator/config.json`, runs
+`lake env lean --trust=0 comparator/axiom-audit.lean`, rejoins Lean's wrapped
+`#print axioms` lines, and exits nonzero if Lean fails, if unexpected output
+appears, if any theorem in `theorem_names` is missing, or if any reported
+axiom falls outside `permitted_axioms` (such as `sorryAx`). Pass
+`--audit-file <path>` and `--config <path>` to audit another file, and
+`--no-require-theorems` when auditing a broader internal file (such as
+`scripts/Axioms.lean`) against `permitted_axioms` alone.
 
 To add a result, state it in `comparator/Challenge.lean` and leave its
 proof as `sorry`. Readers have to trust the imports of that file. Use

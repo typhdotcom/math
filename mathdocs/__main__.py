@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 import sys
 
+from .axioms import audit_axioms
 from .lean import modules
 from .project import catalogue, read_pages, validate, workspace_catalogue
 
@@ -86,9 +87,49 @@ def main(argv=None) -> int:
                 action="store_true",
                 help="cross-check Lean declarations against Lake's .ilean files",
             )
+    axioms_cmd = commands.add_parser(
+        "axioms",
+        help="run comparator/axiom-audit.lean under --trust=0 and enforce comparator/config.json",
+    )
+    axioms_cmd.add_argument(
+        "root",
+        nargs="?",
+        type=Path,
+        default=Path.cwd(),
+        help="project directory (default: current directory)",
+    )
+    axioms_cmd.add_argument(
+        "--audit-file",
+        type=Path,
+        default=None,
+        help="Lean file to run under --trust=0 (default: comparator/axiom-audit.lean)",
+    )
+    axioms_cmd.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="comparator config JSON (default: comparator/config.json)",
+    )
+    axioms_cmd.add_argument(
+        "--no-require-theorems",
+        action="store_true",
+        help="check permitted_axioms without requiring every theorem_names entry to appear",
+    )
     args = parser.parse_args(argv)
     try:
         root = args.root.resolve(strict=True)
+        if args.command == "axioms":
+            stdout, errors = audit_axioms(
+                root,
+                audit_file=args.audit_file,
+                config_path=args.config,
+                require_theorems=not args.no_require_theorems,
+            )
+            if stdout.strip() and not errors:
+                print(stdout, end="" if stdout.endswith("\n") else "\n")
+            for error in errors:
+                print(error, file=sys.stderr)
+            return int(bool(errors))
         if args.command in {"check", "update", "blueprint"}:
             if args.command == "blueprint":
                 from .blueprint import capture, findings
