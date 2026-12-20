@@ -123,6 +123,11 @@ def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
         for row in catalogue(root, pages)
         if not row["reachable"]
     )
+    errors.extend(
+        f"{path.relative_to(root)}: missing opening overview paragraph before first subheading"
+        for path, page in pages.items()
+        if not page.lead
+    )
     for path, page in pages.items():
         replacement, problems = process_md(page, index, write)
         errors.extend(problems)

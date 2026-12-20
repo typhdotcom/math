@@ -167,3 +167,25 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(check(), [])
         os.utime(artifact, (1, 1))
         self.assertIn("older", check()[0])
+
+    def test_requires_opening_lead_paragraph(self):
+        self.page.write_text("# Topic\n\n## Section\n\nBody text.\n")
+        errors = validate(self.root, write=False, built=False)
+        self.assertTrue(
+            any(
+                "docs/topic.md: missing opening overview paragraph" in e for e in errors
+            )
+        )
+        self.page.write_text(
+            "# Topic\n\n> Quoted warning only.\n\n## Section\n\nBody text.\n"
+        )
+        errors = validate(self.root, write=False, built=False)
+        self.assertTrue(
+            any(
+                "docs/topic.md: missing opening overview paragraph" in e for e in errors
+            )
+        )
+        self.page.write_text(
+            "# Topic\n\nOverview paragraph for the catalogue.\n\n## Section\n\nBody.\n"
+        )
+        self.assertEqual(validate(self.root, write=False, built=False), [])

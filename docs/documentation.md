@@ -142,8 +142,9 @@ math-docs check --built
 ```
 
 The first check works on a source checkout. It verifies reachability,
-checks signature spans with a source scanner and runs Lychee offline for
-local files and heading fragments. Neither check edits pages. Use
+requires a top-level opening overview paragraph before the first subheading on
+every maintained page (for `math-docs catalogue`), checks signature spans with
+a source scanner and runs Lychee offline for local files and heading fragments. Neither check edits pages. Use
 `update` to fix stale line numbers. If a declaration moved to another
 file, change the link's path first.
 
