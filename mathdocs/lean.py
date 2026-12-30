@@ -1,6 +1,7 @@
 # Adapted from incomplete/nix/lean-anchors.py (Apache-2.0).
 import json
 import re
+from subprocess import run
 import tomllib
 from pathlib import Path
 
@@ -254,13 +255,11 @@ class LeanIndex:
         self.root = root
         self.built = built
         self.sources = {}
-        self.artifacts = {}
+        self.targets = {}
         self.cited = set()
         self.citations = set()
 
-    def compiled(self, path: Path):
-        if path in self.artifacts:
-            return self.artifacts[path]
+    def artifact(self, path: Path):
         src = next(
             (
                 src
@@ -271,17 +270,12 @@ class LeanIndex:
         )
         rel = path.relative_to(src)
         artifact = self.root / ".lake/build/lib/lean" / rel.with_suffix(".ilean")
-        if (
-            not artifact.is_file()
-            or artifact.stat().st_mtime_ns < path.stat().st_mtime_ns
-        ):
-            raise ValueError(
-                f"missing or older {artifact.relative_to(self.root)}; run lake build"
-            )
+        return ".".join(rel.with_suffix("").parts), artifact
+
+    @staticmethod
+    def compiled(module, artifact):
         data = json.loads(artifact.read_bytes())
-        if data.get("module") != ".".join(rel.with_suffix("").parts) or not isinstance(
-            data.get("decls"), dict
-        ):
+        if data.get("module") != module or not isinstance(data.get("decls"), dict):
             raise ValueError(f"unexpected Lean metadata in {artifact}")
         decls = []
         for name, loc in data["decls"].items():
@@ -293,7 +287,6 @@ class LeanIndex:
             ):
                 raise ValueError(f"unsupported declaration range in {artifact}")
             decls.append((split_name(name), loc[4] + 1, loc[4] + 1))
-        self.artifacts[path] = decls
         return decls
 
     def resolve(self, path: Path, symbol: str):
@@ -303,17 +296,49 @@ class LeanIndex:
             self.sources[path] = parse_lean_decls(path)
         span, error = resolve_symbol(self.sources[path], symbol)
         if span and self.built:
-            try:
-                compiled, why = resolve_symbol(self.compiled(path), symbol)
-            except (OSError, ValueError) as e:
-                return None, str(e)
-            if why:
-                return None, f"Lean metadata: {why}"
-            if compiled[0] != span[0]:
-                return (
-                    None,
-                    f"'{symbol}' starts at line {compiled[0]} in Lean metadata, {span[0]} in source",
-                )
+            self.targets.setdefault(path, {})[symbol] = span[0]
         if span:
             self.cited.add((path, span[0]))
         return span, error
+
+    def check_built(self):
+        if not self.targets:
+            return []
+        targets = {path: self.artifact(path) for path in self.targets}
+        missing = [
+            f"missing {artifact.relative_to(self.root)}; run lake build"
+            for _, artifact in targets.values()
+            if not artifact.is_file()
+        ]
+        if missing:
+            return missing
+        # Cached metadata can predate the checkout. Check all linked modules
+        # together so Lake traverses the dependency graph once.
+        facets = sorted({f"+{name}:ilean" for name, _ in targets.values()})
+        result = run(
+            ["lake", "--rehash", "--no-build", "build", *facets],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode:
+            return [
+                "Lake could not confirm current metadata; run lake build\n"
+                + (result.stdout + result.stderr).strip()
+            ]
+        errors = []
+        for path, (module, artifact) in targets.items():
+            try:
+                decls = self.compiled(module, artifact)
+            except (OSError, ValueError) as exc:
+                errors.append(str(exc))
+                continue
+            for symbol, line in self.targets[path].items():
+                compiled, why = resolve_symbol(decls, symbol)
+                if why:
+                    errors.append(f"{path}: Lean metadata: {why}")
+                elif compiled[0] != line:
+                    errors.append(
+                        f"{path}: '{symbol}' starts at line {compiled[0]} in Lean metadata, {line} in source"
+                    )
+        return errors

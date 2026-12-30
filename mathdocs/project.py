@@ -135,6 +135,7 @@ def validate(root: Path, *, write: bool, built: bool, fresh=None) -> list[str]:
         after = replacement if replacement is not None else page.text
         if before != after:
             changes[path] = (before.encode(), after)
+    errors.extend(index.check_built())
     errors.extend(check_evidence(root, rows, index.citations))
     errors.extend(check_headlines(index, write, changes))
     if errors:

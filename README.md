@@ -22,6 +22,9 @@ math-docs modules
 math-docs check
 ```
 
+After building, `math-docs check --built` checks linked declarations against
+Lean metadata and asks Lake to verify the build traces.
+
 For projects with a comparator challenge, run `math-verify` to check all
 the headline theorems together.
 

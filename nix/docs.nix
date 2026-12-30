@@ -14,7 +14,12 @@
       };
       docs = pkgs.writeShellApplication {
         name = "math-docs";
-        runtimeInputs = [ pkgs.lychee ];
+        runtimeInputs = [
+          pkgs.lychee
+          pkgs.elan
+          pkgs.git
+          pkgs.coreutils
+        ];
         text = ''
           export SSL_CERT_FILE="${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt"
           export PYTHONPATH="${source}"

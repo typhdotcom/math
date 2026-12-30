@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from mathdocs.lean import modules
 from mathdocs.project import catalogue, read_pages, validate
@@ -161,12 +162,22 @@ class ProjectTests(unittest.TestCase):
                 )
             )
 
-        record(2)
-        self.assertIn("Lean metadata", check()[0])
-        record(4)
-        self.assertEqual(check(), [])
-        os.utime(artifact, (1, 1))
-        self.assertIn("older", check()[0])
+        with patch("mathdocs.lean.run") as lake:
+            lake.return_value.returncode = 0
+            record(2)
+            self.assertIn("Lean metadata", check()[0])
+            record(4)
+            os.utime(artifact, (1, 1))
+            self.assertEqual(check(), [])
+            self.assertEqual(
+                lake.call_args.args[0],
+                ["lake", "--rehash", "--no-build", "build", "+A.Test:ilean"],
+            )
+            self.assertEqual(lake.call_args.kwargs["cwd"], self.root)
+            lake.return_value.returncode = 1
+            lake.return_value.stdout = ""
+            lake.return_value.stderr = "out of date"
+            self.assertIn("out of date", check()[0])
 
     def test_requires_opening_lead_paragraph(self):
         self.page.write_text("# Topic\n\n## Section\n\nBody text.\n")

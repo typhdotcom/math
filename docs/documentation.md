@@ -150,9 +150,9 @@ file, change the link's path first.
 
 `--built` also checks each linked name and its starting line against Lean's
 declaration ranges under `.lake/build/lib/lean`. It requires the standard
-Lake output location and rejects missing metadata and files older than
-their source. Build first because timestamps alone cannot establish that
-the build is current. The source scanner estimates the end of the signature
+Lake output location. It asks Lake to rehash the inputs of the linked
+modules and check their `.ilean` targets without compiling. Build first.
+Cached artifacts can be older than the current checkout. The source scanner estimates the end of the signature
 and can miss nonstandard syntax or macro-generated declarations. Neither
 mode checks the mathematical claim in the surrounding prose.
 
