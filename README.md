@@ -26,7 +26,9 @@ After building, `math-docs check --built` checks linked declarations against
 Lean metadata and asks Lake to verify the build traces.
 
 For projects with a comparator challenge, run `math-verify` to check all
-the headline theorems together.
+the headline theorems together in the current checkout. Use
+`math-verify --clean` for a separate build without an existing `.lake`.
+This can take over an hour on large projects.
 
 In a project with a Blueprint chapter, `math-blueprint` checks the
 marked findings against Lean and publishes their prose into `docs/`.

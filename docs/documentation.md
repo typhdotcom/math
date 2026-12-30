@@ -282,8 +282,16 @@ the statements, checks the proofs with Lean and nanoda, and permits
 judge whether it expresses the intended claim.
 
 The command uses the comparator bundled with Lean 4.37.0-rc1 on Linux.
-For independent verification, start without a `.lake` directory and
-review the trust assumptions in `lake help comparator`.
+The default command reuses the checkout, including its `.lake` directory.
+For independent verification run `math-verify --clean`. It checks a temporary
+copy of the working sources, including non-ignored edits and new regular
+files. It skips symlinks, VCS directories, `.devenv`, `.direnv` and every
+`.lake`. It removes the copy on success or failure. Dependency resolution
+can require network access and a cold build can take over an hour.
+
+Review the trust assumptions in `lake help comparator`. To reproduce a
+publication, run the documented commands from the published revision in
+a fresh checkout. The working copy can contain unpublished edits.
 
 ## Use from a flake
 
